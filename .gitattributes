@@ -1,0 +1,2 @@
+# unified patch context uses a single space for blank lines
+adapters/omniroute/patches/*.patch -whitespace

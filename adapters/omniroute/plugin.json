@@ -1,0 +1,11 @@
+{
+  "name": "llm-archive",
+  "version": "0.1.0",
+  "description": "Raw HTTP inference capture to the independent local archive writer",
+  "license": "MIT",
+  "main": "index.mjs",
+  "source": "local",
+  "requires": { "omniroute": "3.8.52", "permissions": ["env", "network", "file-read"] },
+  "hooks": { "onActivate": true, "onDeactivate": true, "onArchiveEvent": true },
+  "enabledByDefault": false
+}

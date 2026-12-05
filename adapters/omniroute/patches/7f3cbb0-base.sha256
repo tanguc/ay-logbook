@@ -1,0 +1,7 @@
+20b8403d6f01789d733eb0e7f0d01cddf19d6d1d86fe25419dd089e8fc69b5f1  src/lib/plugins/hooks.ts
+0a5dcbd3e3a0a423e1f48a96b40bde494410ec1acf1e31aca807ea02a6307c7a  src/lib/plugins/manifest.ts
+d91d4f9a1f5500f839a5ff696aece6da88296513a3b7f1743b95fe353846fe62  src/lib/plugins/loader.ts
+09602d662cd3b3f42528c62647434f5e329b486386ce7d0ae6ce66c4f6b04a71  src/lib/plugins/manager.ts
+74f45b1c841ca88cefb43356343598495cafa40ba3cf10d359b4a4b97612bce9  src/app/api/v1/messages/route.ts
+d01470b04ee34a40a7d1818f01e8a63189a57b37e4d0dfed2cf4740d75559dcb  src/app/api/v1/responses/route.ts
+5a1e6c8f2492748770e8213d8c2d1c1cae02d5b49d85435dde1c1ff4f809a6cc  src/app/api/v1/chat/completions/route.ts

@@ -1,0 +1,65 @@
+version: '3'
+silent: true
+
+env:
+  ADAPTER: '{{.TASKFILE_DIR}}'
+  APP: '{{.APP | default ""}}'
+
+tasks:
+  default:
+    cmds:
+      - task --taskfile "$ADAPTER/Taskfile.yml" --list
+
+  patch:check:
+    desc: Check the archive patch against an explicit pristine lab snapshot
+    requires:
+      vars: [APP]
+    cmds:
+      - |
+        set -eu
+        case "$APP" in
+          /*) ;;
+          *) printf '%s\n' 'APP must be an absolute lab snapshot path' >&2; exit 1 ;;
+        esac
+        test -d "$APP" && test ! -L "$APP" || {
+          printf '%s\n' 'APP must be an existing directory, not a symlink' >&2
+          exit 1
+        }
+        cd "$APP"
+        if test -e .git || test -L .git || git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+          printf '%s\n' 'refusing a Git checkout; use a separate git-archive snapshot' >&2
+          exit 1
+        fi
+        while read -r digest file; do
+          part="$file"
+          while test "$part" != .; do
+            test ! -L "$part" || {
+              printf 'refusing symlink: %s\n' "$part" >&2
+              exit 1
+            }
+            part=$(dirname "$part")
+          done
+        done < "$ADAPTER/patches/7f3cbb0-base.sha256"
+        for file in src/lib/plugins/archiveBytes.ts src/lib/plugins/archiveHook.ts; do
+          if test -e "$file" || test -L "$file"; then
+            printf 'refusing existing module: %s\n' "$file" >&2
+            exit 1
+          fi
+        done
+        shasum -a 256 -c "$ADAPTER/patches/7f3cbb0-base.sha256"
+        git apply --check "$ADAPTER/patches/7f3cbb0-archive-capture.patch"
+        printf '%s\n' 'archive patch preflight passed; no files changed'
+
+  patch:apply:
+    desc: Check and apply the archive patch and modules to a pristine lab snapshot
+    requires:
+      vars: [APP]
+    cmds:
+      - task: patch:check
+      - |
+        set -eu
+        cd "$APP"
+        git apply "$ADAPTER/patches/7f3cbb0-archive-capture.patch"
+        cp "$ADAPTER/src/capture.ts" src/lib/plugins/archiveBytes.ts
+        cp "$ADAPTER/host/archiveHook.ts" src/lib/plugins/archiveHook.ts
+        printf '%s\n' 'archive patch and modules applied; rebuild separately, no service started'

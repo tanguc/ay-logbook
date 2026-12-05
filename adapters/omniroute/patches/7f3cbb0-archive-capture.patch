@@ -1,0 +1,165 @@
+--- a/src/lib/plugins/hooks.ts
++++ b/src/lib/plugins/hooks.ts
+@@ -42,6 +42,7 @@
+   "onDeactivate",
+   "onUninstall",
+   "onStreamComplete",
++  "onArchiveEvent",
+ ] as const;
+ 
+ export type BuiltinEvent = (typeof BUILTIN_EVENTS)[number];
+@@ -261,6 +262,7 @@
+   onDeactivate?: (payload: unknown) => Promise<void> | void;
+   onUninstall?: (payload: unknown) => Promise<void> | void;
+   onStreamComplete?: (payload: PluginOnStreamCompletePayload) => Promise<void> | void;
++  onArchiveEvent?: (payload: unknown) => Promise<unknown> | unknown;
+ }
+ 
+ // ── onStreamComplete event types ──
+@@ -328,6 +330,11 @@
+ /**
+  * Run onRequest hooks — blocking. Plugins can modify body/metadata or block with 403.
+  */
++export async function prepareArchivePlugins(): Promise<void> {
++  if (!canInitializeRequestPlugins()) return;
++  await ensurePluginsLoaded();
++}
++
+ export async function runOnRequest(ctx: PluginContext): Promise<PluginResult> {
+   // A strict proof must fail if any plugin policy is active, never skip that policy.
+   // When no plugins exist, avoid lazy loading arbitrary plugin code in this request.
+--- a/src/lib/plugins/manifest.ts
++++ b/src/lib/plugins/manifest.ts
+@@ -44,6 +44,7 @@
+   onDeactivate: z.boolean().optional(),
+   onUninstall: z.boolean().optional(),
+   onStreamComplete: z.boolean().optional(),
++  onArchiveEvent: z.boolean().optional(),
+ });
+ 
+ // ── Requires ──
+@@ -107,6 +108,7 @@
+     onDeactivate: boolean;
+     onUninstall: boolean;
+     onStreamComplete: boolean;
++    onArchiveEvent: boolean;
+   };
+   skills: ManifestSkill[];
+   enabledByDefault: boolean;
+@@ -133,6 +135,7 @@
+       onDeactivate: manifest.hooks?.onDeactivate ?? false,
+       onUninstall: manifest.hooks?.onUninstall ?? false,
+       onStreamComplete: manifest.hooks?.onStreamComplete ?? false,
++      onArchiveEvent: manifest.hooks?.onArchiveEvent ?? false,
+     },
+     skills: manifest.skills ?? [],
+     enabledByDefault: manifest.enabledByDefault ?? false,
+--- a/src/lib/plugins/loader.ts
++++ b/src/lib/plugins/loader.ts
+@@ -32,7 +32,7 @@
+ // plugin dead-but-shown-active until a manual deactivate/activate. Blocking hooks
+ // (onRequest/onResponse/onError) and the rarely-fired lifecycle hooks keep the
+ // kill-on-timeout isolation semantics.
+-const NOTIFICATION_HOOKS: ReadonlySet<string> = new Set(["onStreamComplete"]);
++const NOTIFICATION_HOOKS: ReadonlySet<string> = new Set(["onStreamComplete", "onArchiveEvent"]);
+ 
+ // #8395: stdout/stderr forwarding hygiene — cap how much of a plugin's own console
+ // output we relay per stream, so a runaway/misbehaving plugin can't flood memory or
+@@ -384,7 +384,15 @@
+       }
+     };
+     registeredHooks.push("onError");
++  }
++  if (manifest.hooks.onArchiveEvent) {
++    plugin.onArchiveEvent = async (payload: unknown) => {
++      try { return await callHook("onArchiveEvent", payload, 250); }
++      catch { return { accepted: false, blocked: false }; }
++    };
++    registeredHooks.push("onArchiveEvent");
+   }
++
+   // ── Lifecycle + notification hooks (fire-and-forget, errors logged but don't block) ──
+   // onStreamComplete is wired here too: like the lifecycle hooks it is a one-way
+   // notification (no return value is consumed), so the same fire-and-forget IPC wrapper
+@@ -446,7 +454,7 @@
+   // plugins silently stop applying. They carry no secrets.
+   const platformKeys = process.platform === "win32" ? ["SystemRoot", "windir"] : [];
+   const safeKeys = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "NODE_ENV", ...platformKeys];
+-  const extendedSafeKeys = [...safeKeys, "PORT", "HOSTNAME", "TZ", "TMPDIR"];
++  const extendedSafeKeys = [...safeKeys, "PORT", "HOSTNAME", "TZ", "TMPDIR", "OMNIROUTE_ARCHIVE_SOCKET"];
+   const allowedKeys = permissions.includes("env") ? extendedSafeKeys : safeKeys;
+   const env: Record<string, string> = {};
+ 
+--- a/src/lib/plugins/manager.ts
++++ b/src/lib/plugins/manager.ts
+@@ -39,6 +39,7 @@
+   | "onDeactivate"
+   | "onUninstall"
+   | "onStreamComplete"
++  | "onArchiveEvent"
+ >;
+ 
+ /**
+@@ -415,6 +416,7 @@
+             fresh.hooks.onDeactivate && "onDeactivate",
+             fresh.hooks.onUninstall && "onUninstall",
+             fresh.hooks.onStreamComplete && "onStreamComplete",
++            fresh.hooks.onArchiveEvent && "onArchiveEvent",
+           ].filter(Boolean) as string[]
+         );
+         log.info("manager.manifest_refreshed", { name: row.name });
+@@ -470,6 +472,7 @@
+         "onDeactivate",
+         "onUninstall",
+         "onStreamComplete",
++        "onArchiveEvent",
+       ];
+       for (const hookName of hookNames) {
+         const handler = loaded.plugin[hookName];
+--- a/src/app/api/v1/messages/route.ts
++++ b/src/app/api/v1/messages/route.ts
+@@ -1,4 +1,5 @@
+ import { handleChat } from "@/sse/handlers/chat";
++import { withArchiveCapture } from "@/lib/plugins/archiveHook";
+ import { generateRequestId } from "@/shared/utils/requestId";
+ import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
+ import { initTranslators } from "@omniroute/open-sse/translator/index.ts";
+@@ -97,4 +98,4 @@
+ // The outer admission wrapper still owns the route-level lease. On a stream deadline,
+ // the synthetic SSE body closes, so its response lifecycle releases that lease while
+ // handleChat receives the explicit streamSignal and tears provider work down directly.
+-export const POST = withChatAdmission(withInjectionGuard(postHandler, { logger: null }));
++export const POST = withArchiveCapture(withChatAdmission(withInjectionGuard(postHandler, { logger: null })), "anthropic");
+--- a/src/app/api/v1/responses/route.ts
++++ b/src/app/api/v1/responses/route.ts
+@@ -1,4 +1,5 @@
+ import { z } from "zod";
++import { withArchiveCapture } from "@/lib/plugins/archiveHook";
+ import { handleChat } from "@/sse/handlers/chat";
+ import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
+ import { CORS_HEADERS } from "@/shared/utils/cors";
+@@ -241,4 +242,4 @@
+   }
+ }
+ 
+-export const POST = postHandler;
++export const POST = withArchiveCapture(postHandler, "openai-responses");
+--- a/src/app/api/v1/chat/completions/route.ts
++++ b/src/app/api/v1/chat/completions/route.ts
+@@ -1,4 +1,5 @@
+ import { z } from "zod";
++import { withArchiveCapture } from "@/lib/plugins/archiveHook";
+ import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
+ import { callCloudWithMachineId } from "@/shared/utils/cloud";
+ import { handleChat } from "@/sse/handlers/chat";
+@@ -97,7 +98,9 @@
+   return handleCorsOptions();
+ }
+ 
+-export async function POST(request) {
++export const POST = withArchiveCapture(postArchiveHandler, "openai-chat");
++
++async function postArchiveHandler(request) {
+   await ensureInitialized();
+ 
+   // Content-Type guard (#6414) — reject non-JSON POST bodies with 415 per RFC 7231.

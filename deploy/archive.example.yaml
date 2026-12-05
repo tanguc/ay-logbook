@@ -1,0 +1,32 @@
+# <HOME> stands for your home directory (the value of $HOME); YAML does not expand it
+schema_version: 1
+writer_socket: /System/Volumes/Data<HOME>/.local/share/llm-archive/writer.sock
+log_file: <HOME>/Library/Logs/tosun-gateway/archive-writer.log
+queue:
+  path: /Volumes/ARCHIVE/tosun-logbook/tmp
+  volume_uuid: REPLACE-WITH-VERIFIED-EXTERNAL-UUID
+  max_gib: 256
+  min_free_gib: 20
+  segment_mib: 32
+fallback:
+  path: /System/Volumes/Data<HOME>/.local/share/llm-archive/tmp
+  volume_uuid: REPLACE-WITH-VERIFIED-INTERNAL-UUID
+  internal: true
+  max_gib: 25
+  min_free_gib: 20
+  segment_mib: 32
+spill:
+  path: /System/Volumes/Data<HOME>/.local/share/llm-archive/spill
+  volume_uuid: REPLACE-WITH-VERIFIED-INTERNAL-UUID
+  internal: true
+  max_gib: 5
+  min_free_gib: 20
+  segment_mib: 4
+sender:
+  host: user@192.0.2.10
+  command: /usr/local/bin/llm-archive-receive
+  max_batch_files: 32
+  max_batch_mib: 256
+  rescan_seconds: 60
+  retry_min_seconds: 30
+  retry_max_seconds: 900

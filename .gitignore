@@ -1,0 +1,14 @@
+.tools/
+.downloads/
+.cache/
+.worktrees/
+upstream/
+bin/
+*.dylib
+*.so
+*.dll
+*.h
+config.local.yaml
+*.test
+coverage.out
+adapters/omniroute/dist/
