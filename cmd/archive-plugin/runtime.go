@@ -87,7 +87,7 @@ type capabilities struct {
 }
 
 func pluginRegistration() registration {
-	return registration{SchemaVersion: pluginSchemaVersion, Metadata: pluginapi.Metadata{Name: "archive", Version: "0.5.0", Author: "tanguc", GitHubRepository: "https://github.com/tanguc/tosun-logbook", ConfigFields: []pluginapi.ConfigField{{Name: "settings_file", Type: pluginapi.ConfigFieldTypeString, Description: "Absolute path to archive settings YAML."}}}, Capabilities: capabilities{RequestInterceptor: true, ResponseInterceptor: true, StreamChunkInterceptor: true, RequestLifecyclePlugin: true, UsagePlugin: true}}
+	return registration{SchemaVersion: pluginSchemaVersion, Metadata: pluginapi.Metadata{Name: "archive", Version: "0.1.0", Author: "tanguc", GitHubRepository: "https://github.com/tanguc/tosun-logbook", ConfigFields: []pluginapi.ConfigField{{Name: "settings_file", Type: pluginapi.ConfigFieldTypeString, Description: "Absolute path to archive settings YAML."}}}, Capabilities: capabilities{RequestInterceptor: true, ResponseInterceptor: true, StreamChunkInterceptor: true, RequestLifecyclePlugin: true, UsagePlugin: true}}
 }
 
 func ok(value any) ([]byte, error) { return json.Marshal(envelope{OK: true, Result: value}) }

@@ -4,6 +4,17 @@ A conversation logbook for [tosun-gateway](https://github.com/tanguc/tosun-gatew
 
 The logbook never changes what the client sends or receives. Callbacks only enqueue copies; disk I/O, logging and uploads happen in separate processes.
 
+## The tosun stack
+
+- [tosun-gateway](https://github.com/tanguc/tosun-gateway): one local endpoint for all your AI providers
+- [tosun-bar](https://github.com/tanguc/tosun-bar): menu bar usage and quotas across every account
+- [tosun-logbook](https://github.com/tanguc/tosun-logbook): durable archive of every request and response
+- [tosun-bulkhead](https://github.com/tanguc/tosun-bulkhead): keeps one set of accounts sealed off from another inside a gateway
+
+## Requirements
+
+tosun-gateway 0.1.0 or later for the plugin. The writer, sender and usage tool are plain Go programs for macOS and Linux. Delivery needs an SSH receiver that speaks the protocol described under [Delivery](#delivery).
+
 ## Architecture
 
 ```text
@@ -223,3 +234,7 @@ bun scripts/gateway-watch.ts WORKSPACE REPORT_DIR --window FROM_ISO_TIME TO_ISO_
 - Conversation content is stored raw apart from the signature omission above. Credentials embedded in a body are not redacted.
 
 Never commit live configuration, credentials or conversation records.
+
+## Versioning
+
+Semantic versioning, starting at 0.1.0. The plugin reports its version in its gateway metadata; each release names the minimum tosun-gateway version it needs.
