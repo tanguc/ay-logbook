@@ -24,7 +24,7 @@ import "C"
 import (
 	"unsafe"
 
-	"github.com/tanguc/tosun-gateway/v8/sdk/pluginabi"
+	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
 )
 
 // cgo's C.GoBytes accepts a signed C int; reject overflow, not client context sizes
