@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	archive "github.com/tanguc/ay-logbook"
 	"github.com/tanguc/ay-logbook/internal/queue"
 )
 
@@ -47,7 +48,7 @@ func header(s queue.Segment) ([]byte, error) {
 		Bytes   int64  `json:"bytes"`
 		SHA256  string `json:"sha256"`
 		Format  string `json:"format"`
-	}{1, s.ID, s.Bytes, s.SHA256, "tosun-logbook-v1"})
+	}{1, s.ID, s.Bytes, s.SHA256, archive.Format})
 	return append(b, '\n'), err
 }
 

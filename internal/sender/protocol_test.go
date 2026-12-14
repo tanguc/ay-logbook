@@ -38,7 +38,7 @@ func TestHeaderUsesExactlyBridgeFields(t *testing.T) {
 			t.Fatal(k)
 		}
 	}
-	if string(m["format"]) != `"tosun-logbook-v1"` {
+	if string(m["format"]) != `"ay-logbook-v1"` {
 		t.Fatal("wrong format")
 	}
 }
