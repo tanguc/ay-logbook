@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/config"
 )
 
 type fakeVolume struct {

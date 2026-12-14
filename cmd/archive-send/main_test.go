@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
-	"github.com/tanguc/tosun-logbook/internal/sender"
+	"github.com/tanguc/ay-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/sender"
 )
 
 type fakeRunner struct {

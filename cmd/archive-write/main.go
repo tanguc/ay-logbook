@@ -9,9 +9,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
-	"github.com/tanguc/tosun-logbook/internal/ipc"
-	"github.com/tanguc/tosun-logbook/internal/writer"
+	"github.com/tanguc/ay-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/ipc"
+	"github.com/tanguc/ay-logbook/internal/writer"
 )
 
 func main() {

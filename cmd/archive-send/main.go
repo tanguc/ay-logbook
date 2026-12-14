@@ -12,9 +12,9 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
-	"github.com/tanguc/tosun-logbook/internal/queue"
-	"github.com/tanguc/tosun-logbook/internal/sender"
+	"github.com/tanguc/ay-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/queue"
+	"github.com/tanguc/ay-logbook/internal/sender"
 )
 
 type drainRunner interface {

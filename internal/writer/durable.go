@@ -8,9 +8,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/tanguc/tosun-logbook/internal/ipc"
-	"github.com/tanguc/tosun-logbook/internal/record"
-	"github.com/tanguc/tosun-logbook/internal/usage"
+	"github.com/tanguc/ay-logbook/internal/ipc"
+	"github.com/tanguc/ay-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/usage"
 )
 
 // stable identities allow a retained batch to be replayed after a writer crash

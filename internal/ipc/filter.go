@@ -6,7 +6,7 @@ import (
 	"errors"
 	"io"
 
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 const filterMode = "omit-thinking-signatures-v1"

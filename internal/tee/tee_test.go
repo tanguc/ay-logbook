@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 type fakeSink struct {

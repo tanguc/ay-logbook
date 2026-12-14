@@ -8,11 +8,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
-	"github.com/tanguc/tosun-logbook/internal/ipc"
-	"github.com/tanguc/tosun-logbook/internal/queue"
-	"github.com/tanguc/tosun-logbook/internal/tee"
-	"github.com/tanguc/tosun-logbook/internal/usage"
+	"github.com/tanguc/ay-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/ipc"
+	"github.com/tanguc/ay-logbook/internal/queue"
+	"github.com/tanguc/ay-logbook/internal/tee"
+	"github.com/tanguc/ay-logbook/internal/usage"
 )
 
 type store interface {

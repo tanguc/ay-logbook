@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/config"
 )
 
 func durableClient(t *testing.T, socket, dir string) *Client {

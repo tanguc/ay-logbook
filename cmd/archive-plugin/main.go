@@ -4,27 +4,27 @@ package main
 #include <stdint.h>
 #include <stdlib.h>
 
-typedef struct { void* ptr; size_t len; } tosun_buffer;
-typedef struct { uint32_t abi_version; void* host_ctx; void* call; void* free_buffer; } tosun_host_api;
-typedef int (*tosun_plugin_call_fn)(char*, uint8_t*, size_t, tosun_buffer*);
-typedef void (*tosun_plugin_free_fn)(void*, size_t);
-typedef void (*tosun_plugin_shutdown_fn)(void);
+typedef struct { void* ptr; size_t len; } ay_buffer;
+typedef struct { uint32_t abi_version; void* host_ctx; void* call; void* free_buffer; } ay_host_api;
+typedef int (*ay_plugin_call_fn)(char*, uint8_t*, size_t, ay_buffer*);
+typedef void (*ay_plugin_free_fn)(void*, size_t);
+typedef void (*ay_plugin_shutdown_fn)(void);
 typedef struct {
  uint32_t abi_version;
- tosun_plugin_call_fn call;
- tosun_plugin_free_fn free_buffer;
- tosun_plugin_shutdown_fn shutdown;
-} tosun_plugin_api;
-extern int tosunPluginCall(char*, uint8_t*, size_t, tosun_buffer*);
-extern void tosunPluginFree(void*, size_t);
-extern void tosunPluginShutdown(void);
+ ay_plugin_call_fn call;
+ ay_plugin_free_fn free_buffer;
+ ay_plugin_shutdown_fn shutdown;
+} ay_plugin_api;
+extern int ayPluginCall(char*, uint8_t*, size_t, ay_buffer*);
+extern void ayPluginFree(void*, size_t);
+extern void ayPluginShutdown(void);
 */
 import "C"
 
 import (
 	"unsafe"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
 )
 
 // cgo's C.GoBytes accepts a signed C int; reject overflow, not client context sizes
@@ -32,20 +32,20 @@ const maxRPCBytes = (1 << 31) - 1
 
 func main() {}
 
-//export tosun_plugin_init
-func tosun_plugin_init(host *C.tosun_host_api, plugin *C.tosun_plugin_api) C.int {
+//export ay_plugin_init
+func ay_plugin_init(host *C.ay_host_api, plugin *C.ay_plugin_api) C.int {
 	if host == nil || host.abi_version != C.uint32_t(pluginabi.ABIVersion) || plugin == nil {
 		return 1
 	}
 	plugin.abi_version = C.uint32_t(pluginabi.ABIVersion)
-	plugin.call = C.tosun_plugin_call_fn(C.tosunPluginCall)
-	plugin.free_buffer = C.tosun_plugin_free_fn(C.tosunPluginFree)
-	plugin.shutdown = C.tosun_plugin_shutdown_fn(C.tosunPluginShutdown)
+	plugin.call = C.ay_plugin_call_fn(C.ayPluginCall)
+	plugin.free_buffer = C.ay_plugin_free_fn(C.ayPluginFree)
+	plugin.shutdown = C.ay_plugin_shutdown_fn(C.ayPluginShutdown)
 	return 0
 }
 
-//export tosunPluginCall
-func tosunPluginCall(method *C.char, request *C.uint8_t, size C.size_t, response *C.tosun_buffer) (result C.int) {
+//export ayPluginCall
+func ayPluginCall(method *C.char, request *C.uint8_t, size C.size_t, response *C.ay_buffer) (result C.int) {
 	if response == nil {
 		return 1
 	}
@@ -82,15 +82,15 @@ func tosunPluginCall(method *C.char, request *C.uint8_t, size C.size_t, response
 	return 0
 }
 
-//export tosunPluginFree
-func tosunPluginFree(ptr unsafe.Pointer, _ C.size_t) {
+//export ayPluginFree
+func ayPluginFree(ptr unsafe.Pointer, _ C.size_t) {
 	if ptr != nil {
 		C.free(ptr)
 	}
 }
 
-//export tosunPluginShutdown
-func tosunPluginShutdown() {
+//export ayPluginShutdown
+func ayPluginShutdown() {
 	defer func() {
 		if recover() != nil {
 			runtimePlugin.markPanic()
@@ -99,7 +99,7 @@ func tosunPluginShutdown() {
 	_ = runtimePlugin.shutdown()
 }
 
-func writeResponse(response *C.tosun_buffer, raw []byte) bool {
+func writeResponse(response *C.ay_buffer, raw []byte) bool {
 	if response == nil || len(raw) == 0 {
 		return false
 	}

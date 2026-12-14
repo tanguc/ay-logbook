@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/tanguc/tosun-logbook/internal/record"
-	"github.com/tanguc/tosun-logbook/internal/usage"
+	"github.com/tanguc/ay-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/usage"
 )
 
 var usageMark = []byte(`"event_type":"usage"`)

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/ipc"
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/ipc"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 func metadataText(values map[string]json.RawMessage, key string) string {

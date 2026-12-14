@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 // Version is bumped when a field changes meaning

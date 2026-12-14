@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/ipc"
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/ipc"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 type testStore struct {
