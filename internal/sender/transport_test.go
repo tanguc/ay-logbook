@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	archive "github.com/tanguc/ay-logbook"
 	"github.com/tanguc/ay-logbook/internal/queue"
 )
 
@@ -68,7 +69,7 @@ func TestReceiverProcess(t *testing.T) {
 		SHA256  string `json:"sha256"`
 		Format  string `json:"format"`
 	}
-	if json.Unmarshal(line, &hdr) != nil || hdr.Version != 1 || hdr.Format != "tosun-logbook-v1" {
+	if json.Unmarshal(line, &hdr) != nil || hdr.Version != 1 || !archive.KnownFormat(hdr.Format) {
 		os.Exit(6)
 	}
 	var keys map[string]json.RawMessage
