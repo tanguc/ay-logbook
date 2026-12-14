@@ -10,7 +10,7 @@ type Window = [number, number];
 type Options = { seed?: boolean; window?: Window };
 const maxRead = 4 * 1024 * 1024;
 const logs = ["launchagent.out.log", "launchagent.err.log", "codexshim.err.log", "archive-plugin.log", "archive-writer.log", "archive-sender.err.log", "archive-sender-fallback.err.log"];
-const services = ["local.tosun-gateway", "local.tosun-logbook-writer", "local.tosun-logbook-sender", "local.tosun-logbook-sender-fallback"];
+const services = ["local.ay-gateway", "local.ay-logbook-writer", "local.ay-logbook-sender", "local.ay-logbook-sender-fallback"];
 const alertKinds = new Set(["error", "http_5xx", "http_499", "shim_timeout", "shim_504", "capture_lost", "archive_refused", "upload_failed", "sender_stopped"]);
 
 export function classify(line: string, counts: Counts, window?: Window): void {

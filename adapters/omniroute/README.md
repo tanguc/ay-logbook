@@ -1,6 +1,6 @@
 # OmniRoute producer
 
-Lab-only tosun-logbook producer for OmniRoute package 3.8.52, pinned source `7f3cbb046b3706bf0bbc047b7eaa0cbada8d9e50`. Version 0.1.0. It is not a plugin-only integration: full SSE capture requires the included core patch. Canonical HTTP JSON and SSE success paths are verified; it is not qualified for production.
+Lab-only ay-logbook producer for OmniRoute package 3.8.52, pinned source `7f3cbb046b3706bf0bbc047b7eaa0cbada8d9e50`. Version 0.1.0. It is not a plugin-only integration: full SSE capture requires the included core patch. Canonical HTTP JSON and SSE success paths are verified; it is not qualified for production.
 
 ## Boundary
 
@@ -29,7 +29,7 @@ Do not patch a reference checkout or an active gateway. The commands below are f
 Use a pristine `git archive` snapshot of the pinned commit, outside any Git checkout. Set `APP` to its absolute directory and `ADAPTER` to this repository's `adapters/omniroute` directory. An already patched snapshot is not a fresh target. Resolve Bun and Node explicitly; the verified versions were Bun 1.3.1 and Node 26.5.0 on macOS, with Task 3.53.1.
 
 ```sh
-ADAPTER="/absolute/path/to/tosun-logbook/adapters/omniroute"
+ADAPTER="/absolute/path/to/ay-logbook/adapters/omniroute"
 APP="/absolute/path/to/pristine-omniroute-lab"
 
 task --taskfile "$ADAPTER/Taskfile.yml" patch:check APP="$APP"

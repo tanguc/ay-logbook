@@ -95,7 +95,7 @@ func TestLinuxSelectMountChecksPathDeviceAndState(t *testing.T) {
 			t.Fatal(test.name, "accepted")
 		}
 	}
-	if m, err := selectMount(entries, 22, mkdev(252, 1), "/var/lib/tosun-logbook/fallback"); err != nil || m.point != "/" {
+	if m, err := selectMount(entries, 22, mkdev(252, 1), "/var/lib/ay-logbook/fallback"); err != nil || m.point != "/" {
 		t.Fatal("root mount rejected at selection; placement decides", err)
 	}
 }
