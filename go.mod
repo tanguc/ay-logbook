@@ -1,9 +1,9 @@
-module github.com/tanguc/tosun-logbook
+module github.com/tanguc/ay-logbook
 
 go 1.26.10
 
 require (
-	github.com/tanguc/tosun-gateway v0.1.0
+	github.com/tanguc/ay-gateway v0.2.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 

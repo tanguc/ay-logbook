@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/config"
 )
 
 var (

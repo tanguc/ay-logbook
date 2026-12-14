@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
-	"github.com/tanguc/tosun-logbook/internal/queue"
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/queue"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 func TestSignatureFilterLocalSample(t *testing.T) {

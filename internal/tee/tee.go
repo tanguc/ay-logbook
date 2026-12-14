@@ -17,7 +17,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 var ErrDuplicate = errors.New("archive request already captured")

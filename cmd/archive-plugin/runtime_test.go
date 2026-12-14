@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
-	"github.com/tanguc/tosun-gateway/sdk/pluginapi"
-	"github.com/tanguc/tosun-logbook/internal/ipc"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginapi"
+	"github.com/tanguc/ay-logbook/internal/ipc"
 )
 
 func fixture(t *testing.T) (*pluginRuntime, string) {

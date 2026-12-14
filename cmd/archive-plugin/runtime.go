@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
-	"github.com/tanguc/tosun-gateway/sdk/pluginapi"
-	"github.com/tanguc/tosun-logbook/internal/config"
-	"github.com/tanguc/tosun-logbook/internal/ipc"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginapi"
+	"github.com/tanguc/ay-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/ipc"
 	"gopkg.in/yaml.v3"
 )
 
@@ -87,7 +87,7 @@ type capabilities struct {
 }
 
 func pluginRegistration() registration {
-	return registration{SchemaVersion: pluginSchemaVersion, Metadata: pluginapi.Metadata{Name: "archive", Version: "0.1.0", Author: "tanguc", GitHubRepository: "https://github.com/tanguc/tosun-logbook", ConfigFields: []pluginapi.ConfigField{{Name: "settings_file", Type: pluginapi.ConfigFieldTypeString, Description: "Absolute path to archive settings YAML."}}}, Capabilities: capabilities{RequestInterceptor: true, ResponseInterceptor: true, StreamChunkInterceptor: true, RequestLifecyclePlugin: true, UsagePlugin: true}}
+	return registration{SchemaVersion: pluginSchemaVersion, Metadata: pluginapi.Metadata{Name: "archive", Version: "0.1.0", Author: "tanguc", GitHubRepository: "https://github.com/tanguc/ay-logbook", ConfigFields: []pluginapi.ConfigField{{Name: "settings_file", Type: pluginapi.ConfigFieldTypeString, Description: "Absolute path to archive settings YAML."}}}, Capabilities: capabilities{RequestInterceptor: true, ResponseInterceptor: true, StreamChunkInterceptor: true, RequestLifecyclePlugin: true, UsagePlugin: true}}
 }
 
 func ok(value any) ([]byte, error) { return json.Marshal(envelope{OK: true, Result: value}) }

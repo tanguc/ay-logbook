@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/tanguc/tosun-logbook/internal/config"
+	"github.com/tanguc/ay-logbook/internal/config"
 )
 
 // real loop-mounted ext4 disks; needs root and a privileged container:

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/tanguc/tosun-gateway/sdk/pluginabi"
+	"github.com/tanguc/ay-gateway/sdk/pluginabi"
 )
 
 func fixedError(code string) *pluginabi.Error {

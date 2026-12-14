@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/tanguc/tosun-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/record"
 )
 
 const Version = 1
