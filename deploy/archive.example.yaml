@@ -1,9 +1,9 @@
 # <HOME> stands for your home directory (the value of $HOME); YAML does not expand it
 schema_version: 1
 writer_socket: /System/Volumes/Data<HOME>/.local/share/llm-archive/writer.sock
-log_file: <HOME>/Library/Logs/tosun-gateway/archive-writer.log
+log_file: <HOME>/Library/Logs/ay-gateway/archive-writer.log
 queue:
-  path: /Volumes/ARCHIVE/tosun-logbook/tmp
+  path: /Volumes/ARCHIVE/ay-logbook/tmp
   volume_uuid: REPLACE-WITH-VERIFIED-EXTERNAL-UUID
   max_gib: 256
   min_free_gib: 20

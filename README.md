@@ -1,24 +1,24 @@
-# tosun-logbook
+# ay-logbook
 
-A conversation logbook for [tosun-gateway](https://github.com/tanguc/tosun-gateway). It keeps a copy of every request, streamed response, routing decision and usage record that passes through the gateway, writes it to a local disk spool, and ships sealed files to a remote receiver over SSH. Part of tosun. The gateway plugin registers as `archive`.
+A conversation logbook for [ay-gateway](https://github.com/tanguc/ay-gateway). It keeps a copy of every request, streamed response, routing decision and usage record that passes through the gateway, writes it to a local disk spool, and ships sealed files to a remote receiver over SSH. Part of AyStack. The gateway plugin registers as `archive`.
 
 The logbook never changes what the client sends or receives. Callbacks only enqueue copies; disk I/O, logging and uploads happen in separate processes.
 
-## The tosun stack
+## AyStack
 
-- [tosun-gateway](https://github.com/tanguc/tosun-gateway): one local endpoint for all your AI providers
-- [tosun-bar](https://github.com/tanguc/tosun-bar): menu bar usage and quotas across every account
-- [tosun-logbook](https://github.com/tanguc/tosun-logbook): durable archive of every request and response
-- [tosun-bulkhead](https://github.com/tanguc/tosun-bulkhead): keeps one set of accounts sealed off from another inside a gateway
+- [ay-gateway](https://github.com/tanguc/ay-gateway): one local endpoint for all your AI providers
+- [AyBar](https://github.com/tanguc/aybar): menu bar usage and quotas across every account
+- [ay-logbook](https://github.com/tanguc/ay-logbook): durable archive of every request and response
+- [ay-bulkhead](https://github.com/tanguc/ay-bulkhead): keeps one set of accounts sealed off from another inside a gateway
 
 ## Requirements
 
-tosun-gateway 0.1.0 or later for the plugin. The writer, sender and usage tool are plain Go programs for macOS and Linux. Delivery needs an SSH receiver that speaks the protocol described under [Delivery](#delivery).
+ay-gateway 0.2.0 or later for the plugin. The writer, sender and usage tool are plain Go programs for macOS and Linux. Delivery needs an SSH receiver that speaks the protocol described under [Delivery](#delivery).
 
 ## Architecture
 
 ```text
-client <-> tosun-gateway <-> provider
+client <-> ay-gateway <-> provider
                |
                | archive plugin (in the gateway process)
                v
@@ -94,7 +94,7 @@ The writer takes `--usage-ledger DIR` as a flag, not a YAML key, because the gat
 
 ### macOS services
 
-`deploy/` holds LaunchAgent templates (chezmoi syntax) for the writer and both senders: `local.tosun-logbook-writer`, `local.tosun-logbook-sender` and `local.tosun-logbook-sender-fallback`. They expect binaries in `~/.local/share/llm-archive/bin`, settings in `~/.config/llm-archive/archive.yaml` and write their stdout/stderr to `~/Library/Logs/tosun-gateway`.
+`deploy/` holds LaunchAgent templates (chezmoi syntax) for the writer and both senders: `local.ay-logbook-writer`, `local.ay-logbook-sender` and `local.ay-logbook-sender-fallback`. They expect binaries in `~/.local/share/llm-archive/bin`, settings in `~/.config/llm-archive/archive.yaml` and write their stdout/stderr to `~/Library/Logs/ay-gateway`.
 
 ## Capture and admission
 
@@ -152,8 +152,10 @@ Recovery keeps complete JSONL lines from an active file and truncates only its u
 `archive-send` runs one SSH invocation per sealed file: `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes ... user@host /usr/local/bin/llm-archive-receive`. The receiver is not part of this repository. It reads a one-line JSON header, then exactly the declared payload bytes, then EOF:
 
 ```json
-{"version":1,"id":"<32 lowercase hex>","bytes":123,"sha256":"<64 lowercase hex>","format":"tosun-logbook-v1"}
+{"version":1,"id":"<32 lowercase hex>","bytes":123,"sha256":"<64 lowercase hex>","format":"ay-logbook-v1"}
 ```
+
+Senders before the rename wrote `"format":"tosun-logbook-v1"`. A receiver must accept both ids, and must accept `ay-logbook-v1` before any sender is upgraded.
 
 and must answer with one JSON line and exit 0:
 
@@ -171,7 +173,7 @@ The writer, sender and plugin also build for Linux. The rules are the same as on
 
 A queue without `internal` needs its own mounted disk. The directory's open handle names its mount (`/proc/self/fdinfo` `mnt_id`), which must be a writable, block-backed mount in `/proc/self/mountinfo` whose mount point contains the path, with a device number matching the directory's. Its device must differ from the root filesystem's, so a disk that failed to mount, whose empty mount point sits on `/` (or is bind-mounted onto itself by systemd's `ReadWritePaths=`), is refused even before the UUID check. The UUID comes from the `/dev/disk/by-uuid` link that resolves to that block device, and exactly one link may match. tmpfs, overlay and other anonymous filesystems are refused.
 
-`internal: true` means the root filesystem: the queue's device must be the one `/` is on. Fallback and spill live there, for example under `/var/lib/tosun-logbook`, with the root filesystem's UUID. A separate `/var` partition does not count as internal.
+`internal: true` means the root filesystem: the queue's device must be the one `/` is on. Fallback and spill live there, for example under `/var/lib/ay-logbook`, with the root filesystem's UUID. A separate `/var` partition does not count as internal.
 
 The open directory pins its mount, so a plain `umount` of the queue disk fails while the writer runs. A lazy unmount, a mount stacked on the same mount point, a move or a read-only remount is caught through `POLLPRI` on `/proc/self/mountinfo` and closes the queue for good, like a revoked vnode on macOS. The writer has to reopen it.
 
@@ -210,7 +212,7 @@ setpriv --reuid=65534 --regid=65534 --clear-groups --inh-caps=-all --bounding-se
 
 ### End-to-end run against a gateway
 
-`scripts/test-native.py` starts a real tosun-gateway binary (`--host`) with the plugin from `bin/archive.dylib`, `bin/archive-write` and a mock provider, with private synthetic queues on two disks. Pass `--spill-queue` and `--spill-volume-uuid` together to exercise durable mode. It refuses a non-empty test queue. Modes (`--expect`): `primary`, `fallback`, `refuse`, `load`, `paused`; `--no-plugin` gives a gateway baseline. `paused` suspends the writer process, forces an IPC timeout and reconnect, then checks that the buffered captures reconstruct correctly after resume. These are synthetic latency and completeness checks, not a load or power-loss qualification.
+`scripts/test-native.py` starts a real ay-gateway binary (`--host`) with the plugin from `bin/archive.dylib`, `bin/archive-write` and a mock provider, with private synthetic queues on two disks. Pass `--spill-queue` and `--spill-volume-uuid` together to exercise durable mode. It refuses a non-empty test queue. Modes (`--expect`): `primary`, `fallback`, `refuse`, `load`, `paused`; `--no-plugin` gives a gateway baseline. `paused` suspends the writer process, forces an IPC timeout and reconnect, then checks that the buffered captures reconstruct correctly after resume. These are synthetic latency and completeness checks, not a load or power-loss qualification.
 
 Unit tests cover bounded memory with an absent or stalled writer, reconnection, duplicate-message handling, spool ownership, recovery and capacity, durable sender retry state and a 32 MiB transfer to a mock receiver.
 
@@ -237,4 +239,4 @@ Never commit live configuration, credentials or conversation records.
 
 ## Versioning
 
-Semantic versioning, starting at 0.1.0. The plugin reports its version in its gateway metadata; each release names the minimum tosun-gateway version it needs.
+Semantic versioning, starting at 0.1.0. The plugin reports its version in its gateway metadata; each release names the minimum ay-gateway version it needs.

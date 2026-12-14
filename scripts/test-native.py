@@ -102,7 +102,7 @@ def content_text(data):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--host', required=True, help='tosun-gateway server binary')
+    parser.add_argument('--host', required=True, help='ay-gateway server binary')
     parser.add_argument('--queue', required=True)
     parser.add_argument('--volume-uuid', required=True)
     parser.add_argument('--fallback-queue', required=True)
