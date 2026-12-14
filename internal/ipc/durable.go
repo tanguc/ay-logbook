@@ -22,6 +22,7 @@ import (
 
 // the disk worker never holds the callback mutex across a filesystem call
 // pending files survive producer restarts and are removed only after a durable writer reply
+// a healthy writer takes batches straight from memory; the spill is written only when it is not
 func NewDurableClient(socket string, maxBytes int, spill config.QueueSettings) *Client {
 	c := newClient(maxBytes)
 	c.durable = true
@@ -100,7 +101,7 @@ func (c *Client) runDurable(socket string, q config.QueueSettings, check func(co
 				err = nil
 			}
 			if err == nil {
-				err = write(root, q, c.producer, filtered)
+				err = c.deliver(root, q, socket, filtered, write)
 			}
 			// a failed write (disk full, slow disk) is retried every tick with the
 			// frames kept in memory; only an unusable spill dir blocks admission
@@ -300,14 +301,56 @@ func (c *Client) replayFile(ctx context.Context, root *os.Root, name, socket str
 	if err != nil || len(b) == 0 || b[len(b)-1] != '\n' {
 		return fmt.Errorf("%w: incomplete", errSpillFile)
 	}
+	messages, err := decode(bytes.Split(bytes.TrimSuffix(b, []byte{'\n'}), []byte{'\n'}))
+	if err != nil {
+		return err
+	}
+	if err := c.sendBatch(ctx, socket, messages, 30*time.Second); err != nil {
+		return err
+	}
+	if err := root.Remove(name); err != nil {
+		return err
+	}
+	return syncDir(root)
+}
+
+// a direct send gives up quickly: a slow writer costs a spill file, not a stalled capture loop
+const directTimeout = 5 * time.Second
+
+// delivers a batch straight to the writer and spills it only when that fails.
+// Older spill files must go first, so while any wait the batch joins them
+func (c *Client) deliver(root *os.Root, q config.QueueSettings, socket string, frames []frame, write func(*os.Root, config.QueueSettings, string, []frame) error) error {
+	if names, _, err := pending(root); err == nil && len(names) == 0 {
+		lines := make([][]byte, len(frames))
+		for i, f := range frames {
+			lines[i] = f.b
+		}
+		// a writer that stored the batch but whose reply was lost leaves a duplicate in
+		// the spill; readers drop repeated (producer, sequence) identities
+		if messages, err := decode(lines); err == nil && c.sendBatch(c.ctx, socket, messages, directTimeout) == nil {
+			return nil
+		}
+	}
+	return write(root, q, c.producer, frames)
+}
+
+func decode(lines [][]byte) ([]Message, error) {
 	var messages []Message
-	for _, line := range bytes.Split(bytes.TrimSuffix(b, []byte{'\n'}), []byte{'\n'}) {
+	for _, line := range lines {
 		var m Message
 		if json.Unmarshal(line, &m) != nil || !m.Durable || m.Version != Version || len(m.Producer) != 32 || m.Sequence == 0 {
-			return fmt.Errorf("%w: invalid message", errSpillFile)
+			return nil, fmt.Errorf("%w: invalid message", errSpillFile)
 		}
 		messages = append(messages, m)
 	}
+	if len(messages) == 0 {
+		return nil, fmt.Errorf("%w: empty", errSpillFile)
+	}
+	return messages, nil
+}
+
+// returns nil only once the writer reports the batch durably stored
+func (c *Client) sendBatch(ctx context.Context, socket string, messages []Message, timeout time.Duration) error {
 	conn, err := (&net.Dialer{Timeout: time.Second}).DialContext(ctx, "unix", socket)
 	if err != nil {
 		return err
@@ -321,7 +364,7 @@ func (c *Client) replayFile(ctx context.Context, root *os.Root, name, socket str
 	if err != nil || len(payload) > MaxFrame {
 		return fmt.Errorf("%w: exceeds IPC limit", errSpillFile)
 	}
-	_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(timeout))
 	if err := Write(conn, payload); err != nil {
 		return err
 	}
@@ -333,8 +376,5 @@ func (c *Client) replayFile(ctx context.Context, root *os.Root, name, socket str
 		return errReply
 	}
 	c.health.Store(&health{blocked: reply.Blocked, at: time.Now()})
-	if err := root.Remove(name); err != nil {
-		return err
-	}
-	return syncDir(root)
+	return nil
 }

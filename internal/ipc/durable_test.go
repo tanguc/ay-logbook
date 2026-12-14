@@ -331,3 +331,60 @@ func TestReplayStopsWhenWriterRefusesEverything(t *testing.T) {
 		t.Fatalf("refusing writer lost or set aside spill: %d pending, %d rejected", pendingCount(t, dir), len(matches))
 	}
 }
+
+// a healthy writer takes captures from memory, so the spill disk sees no writes
+func TestDurableHealthyWriterLeavesNoSpill(t *testing.T) {
+	dir, path := t.TempDir(), socket(t)
+	var received atomic.Int64
+	startServer(t, path, func(m Message) bool { received.Add(int64(len(m.Batch))); return true }, func() bool { return false }, io.Discard)
+	var spilled atomic.Int64
+	writer := func(root *os.Root, q config.QueueSettings, producer string, frames []frame) error {
+		spilled.Add(int64(len(frames)))
+		return persist(root, q, producer, frames)
+	}
+	if err := os.Chmod(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	c := newClient(1 << 20)
+	c.durable = true
+	c.spillFailed.Store(true)
+	go c.runDurable(path, config.QueueSettings{Path: dir, Internal: true, MaxGiB: 5}, func(config.QueueSettings) error { return nil }, writer)
+	defer c.Close()
+	wait(t, func() bool { return !c.Blocked() })
+	for _, kind := range []string{"request", "output", "completion"} {
+		if !c.Submit(Message{Kind: kind, ID: "r", Body: []byte(kind)}) {
+			t.Fatal("submit rejected")
+		}
+	}
+	wait(t, func() bool { return received.Load() == 3 })
+	if spilled.Load() != 0 || pendingCount(t, dir) != 0 {
+		t.Fatalf("healthy writer still spilled %d frames", spilled.Load())
+	}
+}
+
+// while older spill files wait, new captures queue behind them instead of overtaking
+func TestDurableNewBatchWaitsBehindOlderSpill(t *testing.T) {
+	dir, path := t.TempDir(), socket(t)
+	if err := os.Chmod(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	spillFile(t, root, "cccccccccccccccccccccccccccccccc", 1)
+	c := newClient(1 << 20)
+	c.ctx, c.cancel = context.WithCancel(context.Background())
+	defer c.cancel()
+	var direct atomic.Bool
+	startServer(t, path, func(m Message) bool { direct.Store(true); return true }, func() bool { return false }, io.Discard)
+	m := Message{Version: Version, Producer: c.producer, Sequence: 1, Kind: "output", ID: "r", Durable: true, ObservedAt: time.Now()}
+	b, _ := json.Marshal(m)
+	if err := c.deliver(root, config.QueueSettings{MaxGiB: 1}, path, []frame{{seq: 1, b: b}}, persist); err != nil {
+		t.Fatal(err)
+	}
+	if direct.Load() || pendingCount(t, dir) != 2 {
+		t.Fatalf("batch overtook the spill (direct %v, %d pending)", direct.Load(), pendingCount(t, dir))
+	}
+}
