@@ -18,14 +18,15 @@ func main() {
 	flags := flag.NewFlagSet("archive-write", flag.ExitOnError)
 	path := flags.String("config", "", "archive settings YAML")
 	ledger := flags.String("usage-ledger", "", "directory for numbers-only usage lines (optional)")
+	labels := flags.String("client-labels", "", "YAML file naming client key hashes for usage lines (optional)")
 	_ = flags.Parse(os.Args[1:])
 	if *path == "" || flags.NArg() != 0 {
-		fmt.Fprintln(os.Stderr, "usage: archive-write --config PATH [--usage-ledger DIR]")
+		fmt.Fprintln(os.Stderr, "usage: archive-write --config PATH [--usage-ledger DIR [--client-labels FILE]]")
 		os.Exit(2)
 	}
 	cfg, err := config.Load(*path)
-	if err == nil && *ledger != "" {
-		cfg.UsageLedger = *ledger
+	if err == nil && (*ledger != "" || *labels != "") {
+		cfg.UsageLedger, cfg.ClientLabels = *ledger, *labels
 		err = cfg.Validate()
 	}
 	if err != nil || cfg.WriterSocket == "" {

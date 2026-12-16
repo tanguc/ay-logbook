@@ -8,11 +8,14 @@ import (
 // these fields are selected explicitly; never persist a native usage record wholesale
 // the native record also carries the live client API key
 type Metadata struct {
-	Path            string      `json:"http_path,omitempty"`
-	ToFormat        string      `json:"target_format,omitempty"`
-	SelectedModel   string      `json:"selected_model,omitempty"`
-	AuthRef         string      `json:"auth_ref,omitempty"`
-	AuthType        string      `json:"auth_type,omitempty"`
+	Path          string `json:"http_path,omitempty"`
+	ToFormat      string `json:"target_format,omitempty"`
+	SelectedModel string `json:"selected_model,omitempty"`
+	AuthRef       string `json:"auth_ref,omitempty"`
+	AuthType      string `json:"auth_type,omitempty"`
+	// sha-256 hex of the client api key that sent the request; the key itself never
+	// leaves the plugin callback. readers map it to a label, see usage.Labels
+	ClientRef       string      `json:"client_ref,omitempty"`
 	Provider        string      `json:"provider,omitempty"`
 	BaseURL         string      `json:"base_url,omitempty"`
 	SessionID       string      `json:"session_id,omitempty"`

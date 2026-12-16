@@ -25,6 +25,9 @@ type Settings struct {
 	// writer's --usage-ledger flag, not the yaml: the gateway plugin reads the
 	// same file and an older plugin rejects keys it doesn't know
 	UsageLedger string `yaml:"-"`
+	// file naming client key hashes for the usage ledger, set by the writer's
+	// --client-labels flag for the same reason
+	ClientLabels string `yaml:"-"`
 }
 
 type QueueSettings struct {
@@ -153,6 +156,9 @@ func (s Settings) Validate() error {
 	}
 	if s.UsageLedger != "" && (!filepath.IsAbs(s.UsageLedger) || filepath.Clean(s.UsageLedger) != s.UsageLedger || s.UsageLedger == "/" || strings.ContainsAny(s.UsageLedger, "\x00\r\n")) {
 		return errors.New("usage ledger must be a clean absolute directory")
+	}
+	if s.ClientLabels != "" && (!filepath.IsAbs(s.ClientLabels) || filepath.Clean(s.ClientLabels) != s.ClientLabels || strings.ContainsAny(s.ClientLabels, "\x00\r\n")) {
+		return errors.New("client labels must be a clean absolute file path")
 	}
 	return s.Sender.validate()
 }

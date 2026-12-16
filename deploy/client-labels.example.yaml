@@ -1,0 +1,8 @@
+# for archive-write --client-labels; a label maps to the sha-256 hex of one client api key:
+#   printf %s "$key" | shasum -a 256
+# unlisted keys show as "other" in the usage ledger
+client_labels:
+  claude-mem: REPLACE-WITH-SHA256-HEX
+  westep: REPLACE-WITH-SHA256-HEX
+  gmail-pool: REPLACE-WITH-SHA256-HEX
+  shared: REPLACE-WITH-SHA256-HEX

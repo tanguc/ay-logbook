@@ -90,11 +90,11 @@ Each queue (`queue`, `fallback`, `spill`) takes:
 
 On macOS, internal paths must use the real mount point, `/System/Volumes/Data/...`, because the volume check compares the actual mount. Do not place an internal queue under a symlink that points to an external disk. Neither the volume check nor the plugin creates a substitute mount point. Linux rules are in [Linux](#linux).
 
-The writer takes `--usage-ledger DIR` as a flag, not a YAML key, because the gateway plugin loads the same file and rejects keys it does not know.
+The writer takes `--usage-ledger DIR` and `--client-labels FILE` as flags, not YAML keys, because the gateway plugin loads the same file and rejects keys it does not know.
 
 ### macOS services
 
-`deploy/` holds LaunchAgent templates (chezmoi syntax) for the writer and both senders: `local.ay-logbook-writer`, `local.ay-logbook-sender` and `local.ay-logbook-sender-fallback`. They expect binaries in `~/.local/share/llm-archive/bin`, settings in `~/.config/llm-archive/archive.yaml` and write their stdout/stderr to `~/Library/Logs/ay-gateway`.
+`deploy/` holds LaunchAgent templates (chezmoi syntax) for the writer and both senders: `local.ay-logbook-writer`, `local.ay-logbook-sender` and `local.ay-logbook-sender-fallback`. They expect binaries in `~/.local/share/llm-archive/bin`, settings in `~/.config/llm-archive/archive.yaml`, the writer's client labels in `~/.config/llm-archive/client-labels.yaml` and write their stdout/stderr to `~/Library/Logs/ay-gateway`.
 
 ## Capture and admission
 
@@ -123,19 +123,35 @@ Native event metadata includes:
 - client and lifecycle `trace_id`, path, selected model and format, native start and end timestamps
 - `routing` events from after credential selection, labelled `after_auth_before_executor`; this is not the final converted provider payload
 - filtered `response_headers` events, including the streaming header-init callback
-- `usage` events with provider, a SHA-256 account reference, native token and cache counters, latency and time to first byte when supplied
+- `usage` events with provider, a SHA-256 account reference, a SHA-256 of the client API key (`client_ref`), native token and cache counters, latency and time to first byte when supplied
 
-Native usage request IDs identify upstream execution attempts and differ from the lifecycle request ID. Join usage to client captures on `(producer_id, trace_id)`, not on `capture_id` or request IDs. The producer identity scopes trace IDs across gateway and plugin restarts; an empty trace ID is not a join key. Usage callbacks are asynchronous and do not guarantee coverage of every internal transport retry. Client API keys, account names, arbitrary host metadata and failure-body strings are not copied into usage metadata. URL credentials, query strings and fragments are removed from base URLs.
+Native usage request IDs identify upstream execution attempts and differ from the lifecycle request ID. Join usage to client captures on `(producer_id, trace_id)`, not on `capture_id` or request IDs. The producer identity scopes trace IDs across gateway and plugin restarts; an empty trace ID is not a join key. Usage callbacks are asynchronous and do not guarantee coverage of every internal transport retry. Client API keys, account names, arbitrary host metadata and failure-body strings are not copied into usage metadata; the plugin hashes the client key in the usage callback and keeps only the hash. URL credentials, query strings and fragments are removed from base URLs.
 
 Unknown HTTP method, final upstream payload, complete transport retry count and billed cost are declared unavailable. Cost is `not_reported`, never zero or an API-price estimate for a subscription account. Memory-only adapters keep their old behavior and do not get the signature policy or metadata sidecars.
 
 ## Usage ledger
 
-With `archive-write --usage-ledger <absolute dir>`, the writer also appends one JSON line per native usage event to `<dir>/usage-YYYY-MM-DD.jsonl` (UTC day, mode 0600) after the batch is stored. It holds numbers only: time, provider, `auth_ref`, auth type, `base_url` (API-key entries only), model, session ID, parent session ID (a subagent's), failure flag, attempt latency and time to first byte in milliseconds when measured (`latency_ms`, `ttft_ms`) and tokens (`input`, `output`, `reasoning`, `cache_read`, `cache_write`). Input excludes cache reads and writes. `quota` holds the plan's own counters after the attempt, read from the upstream's response headers: Claude's unified `5h`/`7d` used fractions (0.16 = 16%), `status` and `claim`; Copilot's `credits_used` per `X-Quota-Snapshot-*` (chat, completions, premium-interactions). No other header, no payload and no credential goes in, and the file is never uploaded. Local usage meters can read it.
+With `archive-write --usage-ledger <absolute dir>`, the writer also appends one JSON line per native usage event to `<dir>/usage-YYYY-MM-DD.jsonl` (UTC day, mode 0600) after the batch is stored. It holds numbers only: time, provider, `auth_ref`, auth type, `client` (a label, see [Client labels](#client-labels)), `base_url` (API-key entries only), model, session ID, parent session ID (a subagent's), failure flag, attempt latency and time to first byte in milliseconds when measured (`latency_ms`, `ttft_ms`) and tokens (`input`, `output`, `reasoning`, `cache_read`, `cache_write`). Input excludes cache reads and writes. `quota` holds the plan's own counters after the attempt, read from the upstream's response headers: Claude's unified `5h`/`7d` used fractions (0.16 = 16%), `status` and `claim`; Copilot's `credits_used` per `X-Quota-Snapshot-*` (chat, completions, premium-interactions). No other header, no payload and no credential goes in, and the file is never uploaded. Local usage meters can read it.
 
 A failed ledger write is logged and never refuses or defers the archive batch. A replayed batch writes its lines again under the same `id` (`producer/request/attempt`), so readers drop repeats by `id`.
 
-`archive-usage backfill --out DIR ARCHIVE_FILE_OR_DIR...` rebuilds lines from existing archive files into `backfill-YYYY-MM-DD.jsonl` with the same ids. It decodes only usage events, which only durable-mode archives carry.
+### Client labels
+
+With `--client-labels FILE`, each line also names the client app that sent the request in `client`. The file maps a label to the SHA-256 hex of that client's gateway API key:
+
+```yaml
+client_labels:
+  claude-mem: <sha-256 hex of its client key>
+  westep: <sha-256 hex>
+```
+
+Compute a hash with `printf %s "$key" | shasum -a 256`, the same value the gateway's `client_keys_sha256` lists hold. Labels use lowercase letters, digits, `-`, `_` and `.`; `other` is reserved. A key the file does not list gives `"client":"other"`. Without the flag, for a request without a client key, and for archives written by a plugin older than `client_ref`, `client` is left out; a reader cannot tell those apart, so the writer does not guess. An unreadable or invalid file is logged and the ledger runs without `client`; it never stops the writer. The file is read at writer start, so a change needs a writer restart, not a gateway restart. [deploy/client-labels.example.yaml](deploy/client-labels.example.yaml) is a template.
+
+The ledger holds only the label. The archive keeps `client_ref`, so a relabelled backfill can name clients later.
+
+### Backfill
+
+`archive-usage backfill --out DIR [--client-labels FILE] ARCHIVE_FILE_OR_DIR...` rebuilds lines from existing archive files into `backfill-YYYY-MM-DD.jsonl` with the same ids. It decodes only usage events, which only durable-mode archives carry. With `--client-labels`, it names the client of events that carry `client_ref`.
 
 ## Spool
 

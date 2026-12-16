@@ -21,7 +21,7 @@ func metadataText(values map[string]json.RawMessage, key string) string {
 	return value
 }
 
-func authRef(value string) string {
+func hashRef(value string) string {
 	if value == "" {
 		return ""
 	}
@@ -33,7 +33,7 @@ func requestInfo(req admitRPC) *record.Metadata {
 	info := &record.Metadata{
 		Path:        metadataText(req.Metadata, "request_path"),
 		ToFormat:    req.ToFormat,
-		AuthRef:     authRef(metadataText(req.Metadata, "selected_auth_id")),
+		AuthRef:     hashRef(metadataText(req.Metadata, "selected_auth_id")),
 		Unavailable: []string{"http_method", "final_upstream_request", "complete_transport_retry_count", "billed_cost"},
 	}
 	if req.ToFormat != "" {
@@ -48,16 +48,18 @@ func requestInfo(req admitRPC) *record.Metadata {
 type usageRPC struct {
 	RequestID, TraceID, Provider, BaseURL, Model, Alias string
 	SessionID, ParentSessionID, AuthID, AuthType        string
-	RequestedAt                                         time.Time
-	Latency, TTFT                                       time.Duration
-	Failed                                              bool
-	Detail                                              struct {
+	// hashed at once into client_ref, never copied as is
+	APIKey        string
+	RequestedAt   time.Time
+	Latency, TTFT time.Duration
+	Failed        bool
+	Detail        struct {
 		InputTokens, OutputTokens, ReasoningTokens                      int64
 		CachedTokens, CacheReadTokens, CacheCreationTokens, TotalTokens int64
 	}
 	ResponseHeaders http.Header
 	Failure         struct{ StatusCode int }
-	// client keys, storage JSON and arbitrary host metadata are deliberately not decoded
+	// storage JSON and arbitrary host metadata are deliberately not decoded
 }
 
 func safeBaseURL(value string) string {
@@ -73,7 +75,7 @@ func usageInfo(req usageRPC) *record.Metadata {
 	latency := float64(req.Latency) / float64(time.Millisecond)
 	info := &record.Metadata{
 		Provider: req.Provider, SelectedModel: req.Model, BaseURL: safeBaseURL(req.BaseURL),
-		AuthRef: authRef(req.AuthID), AuthType: req.AuthType,
+		AuthRef: hashRef(req.AuthID), AuthType: req.AuthType, ClientRef: hashRef(req.APIKey),
 		SessionID: req.SessionID, ParentSessionID: req.ParentSessionID, AttemptID: req.RequestID,
 		LatencyMS: &latency, Failed: &req.Failed,
 		Tokens: &record.Tokens{Input: req.Detail.InputTokens, Output: req.Detail.OutputTokens,
