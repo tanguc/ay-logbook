@@ -36,6 +36,8 @@ type Writer struct {
 	opener  func(config.QueueSettings) (store, error)
 	// optional: a usage ledger failure never refuses or defers an archive batch
 	usage *usage.Ledger
+	// names the client of each usage line; nil leaves it out
+	clients usage.Labels
 	// durable batches and messages stored since the last minute summary
 	storedBatches, storedMessages atomic.Uint64
 }
@@ -51,6 +53,14 @@ func New(cfg config.Settings, log *slog.Logger) *Writer {
 			log.Warn("usage ledger unavailable", "error", err.Error())
 		} else {
 			w.usage = ledger
+		}
+	}
+	if cfg.ClientLabels != "" {
+		labels, err := usage.LoadLabels(cfg.ClientLabels)
+		if err != nil {
+			log.Warn("client labels unavailable, usage lines go without a client", "error", err.Error())
+		} else {
+			w.clients = labels
 		}
 	}
 	w.refresh()

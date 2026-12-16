@@ -22,20 +22,28 @@ var usageMark = []byte(`"event_type":"usage"`)
 
 func main() {
 	if len(os.Args) < 2 || os.Args[1] != "backfill" {
-		fmt.Fprintln(os.Stderr, "usage: archive-usage backfill --out DIR ARCHIVE_FILE_OR_DIR...")
+		fmt.Fprintln(os.Stderr, "usage: archive-usage backfill --out DIR [--client-labels FILE] ARCHIVE_FILE_OR_DIR...")
 		os.Exit(2)
 	}
 	flags := flag.NewFlagSet("archive-usage backfill", flag.ExitOnError)
 	out := flags.String("out", "", "usage ledger directory")
+	labelsFile := flags.String("client-labels", "", "YAML file naming client key hashes (optional)")
 	_ = flags.Parse(os.Args[2:])
 	if *out == "" || flags.NArg() == 0 {
-		fmt.Fprintln(os.Stderr, "usage: archive-usage backfill --out DIR ARCHIVE_FILE_OR_DIR...")
+		fmt.Fprintln(os.Stderr, "usage: archive-usage backfill --out DIR [--client-labels FILE] ARCHIVE_FILE_OR_DIR...")
 		os.Exit(2)
 	}
 	files, err := archiveFiles(flags.Args())
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+	var clients usage.Labels
+	if *labelsFile != "" {
+		if clients, err = usage.LoadLabels(*labelsFile); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	}
 	// its own file prefix: the live writer may append to today's usage file meanwhile
 	ledger, err := usage.Open(*out, "backfill")
@@ -46,7 +54,7 @@ func main() {
 	defer ledger.Close()
 	total := 0
 	for _, name := range files {
-		lines, err := readFile(name)
+		lines, err := readFile(name, clients)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "skipped %s: %v\n", filepath.Base(name), err)
 			continue
@@ -85,7 +93,7 @@ func archiveFiles(args []string) ([]string, error) {
 	return files, nil
 }
 
-func readFile(name string) ([]usage.Line, error) {
+func readFile(name string, clients usage.Labels) ([]usage.Line, error) {
 	f, err := os.Open(name)
 	if err != nil {
 		return nil, err
@@ -96,7 +104,7 @@ func readFile(name string) ([]usage.Line, error) {
 	for {
 		raw, err := r.ReadBytes('\n')
 		if len(raw) > 0 && bytes.Contains(raw, usageMark) {
-			if line, ok := parse(raw); ok {
+			if line, ok := parse(raw, clients); ok {
 				lines = append(lines, line)
 			}
 		}
@@ -109,10 +117,15 @@ func readFile(name string) ([]usage.Line, error) {
 	}
 }
 
-func parse(raw []byte) (usage.Line, bool) {
+// archives written before the plugin sent client_ref leave the client out
+func parse(raw []byte, clients usage.Labels) (usage.Line, bool) {
 	var e record.Event
 	if json.Unmarshal(raw, &e) != nil || e.Type != "usage" {
 		return usage.Line{}, false
 	}
-	return usage.FromUsage(e.ProducerID, e.NativeRequestID, e.Model, e.ObservedAt, e.Metadata)
+	line, ok := usage.FromUsage(e.ProducerID, e.NativeRequestID, e.Model, e.ObservedAt, e.Metadata)
+	if ok {
+		line.Client = clients.Client(e.Metadata.ClientRef)
+	}
+	return line, ok
 }

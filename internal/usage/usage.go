@@ -30,6 +30,10 @@ type Line struct {
 	// sha-256 of the gateway auth id (its credential file name), as in the archive
 	AuthRef  string `json:"auth_ref,omitempty"`
 	AuthType string `json:"auth_type,omitempty"`
+	// which client app sent the request, from the labels file: a label, or
+	// "other" for a key it does not name. absent without a labels file, without
+	// a client key or from a plugin that predates client_ref
+	Client string `json:"client,omitempty"`
 	// the upstream base url of an api-key entry, without credentials or query.
 	// stable across key rotations, unlike auth_ref, whose gateway id hashes the key
 	BaseURL   string `json:"base_url,omitempty"`

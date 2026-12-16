@@ -2,9 +2,14 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"testing"
 	"time"
+
+	"github.com/tanguc/ay-logbook/internal/record"
+	"github.com/tanguc/ay-logbook/internal/usage"
 )
 
 func TestUsageMetadataNeverPersistsClientKeyAccountNameOrURLCredentials(t *testing.T) {
@@ -31,6 +36,44 @@ func TestUsageMetadataNeverPersistsClientKeyAccountNameOrURLCredentials(t *testi
 	}
 	if info.CostStatus != "not_reported" || info.RetryCoverage != "native_usage_records_only" {
 		t.Fatal("unknown billing or retry coverage invented")
+	}
+}
+
+func TestUsageCarriesOnlyAHashOfTheClientKey(t *testing.T) {
+	const key = "sk-live-client-key-0123456789"
+	sum := sha256.Sum256([]byte(key))
+	ref := hex.EncodeToString(sum[:])
+	var req usageRPC
+	if json.Unmarshal([]byte(`{"RequestID":"attempt-1","APIKey":"`+key+`","Detail":{"InputTokens":1}}`), &req) != nil {
+		t.Fatal("decode failed")
+	}
+	info := usageInfo(req)
+	if info.ClientRef != ref {
+		t.Fatalf("client_ref %q", info.ClientRef)
+	}
+	// the archive event and the ledger line both stay free of the key itself
+	event, _ := json.Marshal(record.Event{Type: "usage", Metadata: info})
+	line, ok := usage.FromUsage("producer", "native", "m", time.Now(), info)
+	if !ok {
+		t.Fatal("no ledger line")
+	}
+	line.Client = usage.Labels{ref: "claude-mem"}.Client(info.ClientRef)
+	ledger, _ := json.Marshal(line)
+	if !bytes.Contains(event, []byte(`"client_ref":"`+ref+`"`)) || !bytes.Contains(ledger, []byte(`"client":"claude-mem"`)) {
+		t.Fatalf("event %s ledger %s", event, ledger)
+	}
+	for _, b := range [][]byte{event, ledger} {
+		if bytes.Contains(b, []byte(key)) || bytes.Contains(b, []byte("client-key")) {
+			t.Fatal("client key persisted", string(b))
+		}
+	}
+	if bytes.Contains(ledger, []byte(ref)) {
+		t.Fatal("ledger carries the hash, not just the label")
+	}
+
+	// a request without a client key gets no ref, not the hash of ""
+	if info := usageInfo(usageRPC{RequestID: "attempt-2"}); info.ClientRef != "" {
+		t.Fatal(info.ClientRef)
 	}
 }
 

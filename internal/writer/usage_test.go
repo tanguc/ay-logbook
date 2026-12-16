@@ -3,10 +3,12 @@ package writer
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,6 +92,43 @@ func TestUsageLedgerFailureNeverRefusesTheArchive(t *testing.T) {
 	w.publish()
 	if !w.Handle(usageBatch(time.Now())) || !sink.synced {
 		t.Fatal("archive refused because the ledger failed")
+	}
+}
+
+func TestUsageLinesNameTheClientFromTheLabels(t *testing.T) {
+	known, unknown := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	batch := usageBatch(time.Now())
+	usageMsg := batch.Batch[len(batch.Batch)-1]
+	batch.Batch = batch.Batch[:len(batch.Batch)-1]
+	for i, ref := range []string{known, unknown, ""} {
+		m := usageMsg
+		info := *m.Info
+		info.ClientRef, info.AttemptID = ref, fmt.Sprint("attempt-", i)
+		m.Info, m.Sequence = &info, uint64(4+i)
+		batch.Batch = append(batch.Batch, m)
+	}
+	batch.Sequence = 6
+	labels := usage.Labels{known: "claude-mem"}
+	var got []string
+	for _, line := range usageLines(batch, labels) {
+		got = append(got, line.Client)
+	}
+	if strings.Join(got, ",") != "claude-mem,other," {
+		t.Fatalf("%q", got)
+	}
+	// without a labels file the field stays out, as before
+	for _, line := range usageLines(batch, nil) {
+		if b, _ := json.Marshal(line); bytes.Contains(b, []byte(`"client"`)) {
+			t.Fatalf("%s", b)
+		}
+	}
+	// the archive keeps the hash so a later backfill can label it
+	lines, err := durableLines(batch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(bytes.Join(lines, nil), []byte(`"client_ref":"`+known+`"`)) {
+		t.Fatal("archive lost client_ref")
 	}
 }
 

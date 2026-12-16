@@ -94,13 +94,14 @@ func durableLines(batch ipc.Message) ([][]byte, error) {
 
 // usage lines follow the archive copy: a deferred batch is replayed, and its
 // lines with it, so a reader drops repeated ids
-func usageLines(batch ipc.Message) []usage.Line {
+func usageLines(batch ipc.Message, clients usage.Labels) []usage.Line {
 	var lines []usage.Line
 	for _, m := range batch.Batch {
 		if m.Kind != "usage" {
 			continue
 		}
 		if line, ok := usage.FromUsage(m.Producer, label(m.ID), label(m.Model), m.ObservedAt, m.Info); ok {
+			line.Client = clients.Client(m.Info.ClientRef)
 			lines = append(lines, line)
 		}
 	}
@@ -111,7 +112,7 @@ func (w *Writer) recordUsage(batch ipc.Message) {
 	if w.usage == nil {
 		return
 	}
-	if err := w.usage.Append(usageLines(batch)); err != nil {
+	if err := w.usage.Append(usageLines(batch, w.clients)); err != nil {
 		w.log.Warn("usage ledger write failed", "producer", batch.Producer, "sequence", batch.Sequence, "error", err.Error())
 	}
 }
