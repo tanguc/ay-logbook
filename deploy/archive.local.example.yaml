@@ -1,0 +1,24 @@
+# local-only setup: everything on the internal disk, no external drive, no receiver
+# the home directory placeholder below is not expanded by YAML: the sed command in the README fills it in
+# the volume UUID comes from: diskutil info -plist /System/Volumes/Data | plutil -extract VolumeUUID raw -
+schema_version: 1
+writer_socket: /System/Volumes/Data<HOME>/.local/share/llm-archive/writer.sock
+log_file: <HOME>/Library/Logs/ay-gateway/archive-writer.log
+queue:
+  path: /System/Volumes/Data<HOME>/.local/share/llm-archive/queue
+  volume_uuid: REPLACE-WITH-VERIFIED-INTERNAL-UUID
+  internal: true
+  max_gib: 25
+  min_free_gib: 20
+  segment_mib: 32
+spill:
+  path: /System/Volumes/Data<HOME>/.local/share/llm-archive/spill
+  volume_uuid: REPLACE-WITH-VERIFIED-INTERNAL-UUID
+  internal: true
+  max_gib: 5
+  min_free_gib: 20
+  segment_mib: 4
+# required by the parser even when archive-send never runs; 192.0.2.10 is a documentation address
+sender:
+  host: user@192.0.2.10
+  command: /usr/local/bin/llm-archive-receive
