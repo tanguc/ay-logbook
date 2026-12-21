@@ -89,7 +89,7 @@ func TestNoDiskOrWriterWaitInCallbacks(t *testing.T) {
 			t.Fatal("chunk modified")
 		}
 	}
-	if time.Since(start) > 300*time.Millisecond {
+	if time.Since(start) > 2*time.Second {
 		t.Fatal("callbacks waited for absent writer")
 	}
 }

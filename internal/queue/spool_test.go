@@ -192,28 +192,34 @@ func TestSpoolRejectsWrongVolume(t *testing.T) {
 	}
 }
 
-// the old queue slowed down as files piled up; a write must not depend on backlog size
+// the old queue slowed down as files piled up; a write must not depend on backlog size.
+// compared with an empty queue on the same disk, so a busy machine does not fail it
 func TestWriteCostIndependentOfBacklog(t *testing.T) {
-	dir := t.TempDir()
-	for i := 0; i < 5000; i++ {
-		id, _ := randomID()
-		if err := os.WriteFile(filepath.Join(dir, "ready-"+id+".archive"), []byte("x\n"), 0o600); err != nil {
+	timeWrites := func(backlog int) time.Duration {
+		dir := t.TempDir()
+		for i := 0; i < backlog; i++ {
+			id, _ := randomID()
+			if err := os.WriteFile(filepath.Join(dir, "ready-"+id+".archive"), []byte("x\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s, err := testSpool(t, dir, &fakeVolume{gen: "g1", free: 100 << 30})
+		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	s, err := testSpool(t, dir, &fakeVolume{gen: "g1", free: 100 << 30})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer s.Close()
-	start := time.Now()
-	for i := 0; i < 2000; i++ {
-		if err := s.Write([][]byte{[]byte("line\n")}); err != nil {
-			t.Fatal(err)
+		defer s.Close()
+		start := time.Now()
+		for i := 0; i < 2000; i++ {
+			if err := s.Write([][]byte{[]byte("line\n")}); err != nil {
+				t.Fatal(err)
+			}
 		}
+		return time.Since(start)
 	}
-	if d := time.Since(start); d > 500*time.Millisecond {
-		t.Fatalf("2000 writes with 5000 queued files took %v", d)
+	base := timeWrites(0)
+	loaded := timeWrites(5000)
+	if loaded > 3*base+250*time.Millisecond {
+		t.Fatalf("2000 writes took %v with 5000 queued files, %v with none", loaded, base)
 	}
 }
 

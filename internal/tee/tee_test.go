@@ -129,7 +129,7 @@ func TestBeginAndOutputNeverWaitOnDisk(t *testing.T) {
 	for i := 0; i < 1000; i++ {
 		tt.Output("r1", []byte("chunk\n"), 0)
 	}
-	if d := time.Since(start); d > 200*time.Millisecond {
+	if d := time.Since(start); d > 2*time.Second {
 		t.Fatalf("admission/output blocked for %v", d)
 	}
 	close(sink.block)

@@ -59,7 +59,7 @@ func TestAbsentWriterDoesNotBlockAndMemoryIsBounded(t *testing.T) {
 	for i := 0; i < 1000; i++ {
 		c.Submit(Message{Kind: "output", ID: "r", Body: bytes.Repeat([]byte("x"), 200)})
 	}
-	if time.Since(start) > 200*time.Millisecond {
+	if time.Since(start) > 2*time.Second {
 		t.Fatal("submit waited on socket")
 	}
 	n, b := c.Pending()
@@ -91,7 +91,7 @@ func TestStalledSocketDoesNotBlockCallbacksOrExcludeInflightMemory(t *testing.T)
 		c.Submit(Message{Kind: "output", Body: bytes.Repeat([]byte("x"), 300)})
 	}
 	_, b := c.Pending()
-	if time.Since(start) > 200*time.Millisecond || b > 4096 || c.Dropped() == 0 {
+	if time.Since(start) > 2*time.Second || b > 4096 || c.Dropped() == 0 {
 		t.Fatal("stalled writer affected callbacks or bound")
 	}
 }

@@ -280,9 +280,12 @@ func TestDetachTerminatesDescendantGroup(t *testing.T) {
 	}
 	var descendant int
 	_, err := tr.Send(context.Background(), fileSegment(t, 512*1024), func(context.Context) error {
+		// the file can exist before the pid is written into it
 		if b, err := os.ReadFile(pidPath); err == nil {
-			descendant, _ = strconv.Atoi(string(b))
-			return ErrQueue
+			if pid, err := strconv.Atoi(string(b)); err == nil && pid > 0 {
+				descendant = pid
+				return ErrQueue
+			}
 		}
 		return nil
 	})
