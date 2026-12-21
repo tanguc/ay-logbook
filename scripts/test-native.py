@@ -107,7 +107,7 @@ def main():
     parser.add_argument('--volume-uuid', required=True)
     parser.add_argument('--fallback-queue', required=True)
     parser.add_argument('--fallback-volume-uuid', required=True)
-    parser.add_argument('--expect', choices=('primary', 'fallback', 'refuse', 'load', 'paused'), required=True)
+    parser.add_argument('--expect', choices=('primary', 'fallback', 'uncaptured', 'load', 'paused'), required=True)
     parser.add_argument('--backlog', type=int, default=5000, help='sealed files pre-filled for --expect load')
     parser.add_argument('--parallel', type=int, default=40)
     parser.add_argument('--body-kb', type=int, default=300)
@@ -131,6 +131,7 @@ def main():
         raise SystemExit('gateway binary, native plugin and archive-write are required')
     if any(queue.iterdir()) or any(fallback.iterdir()):
         raise SystemExit('synthetic queues must be empty; never use production queues')
+    (root / '.cache').mkdir(exist_ok=True)
     upstream = ThreadingHTTPServer(('127.0.0.1', 0), Upstream)
     thread = threading.Thread(target=upstream.serve_forever, daemon=True)
     thread.start()
@@ -241,17 +242,18 @@ plugins:
                             time.sleep(0.05)
                         # allow the plugin's background connection to receive health
                         time.sleep(0.3)
-                    if args.expect == 'refuse':
+                    if args.expect == 'uncaptured':
+                        # no writable queue: inference must still go through, just without a copy
                         for path in ('/v1/chat/completions', '/v1/messages'):
-                            try:
-                                request(url, path, {'model': MODEL, 'messages': [{'role': 'user', 'content': 'synthetic archive fixture'}], 'max_tokens': 32})
-                                raise RuntimeError('admitted without any writable queue')
-                            except urllib.error.HTTPError as error:
-                                if error.code != 503:
-                                    raise
-                        if Upstream.calls:
-                            raise RuntimeError('refused request reached upstream')
-                        print(json.dumps({'native_e2e': 'pass', 'queue': 'refuse', 'mock_upstream_calls': 0}))
+                            status, data = request(url, path, {'model': MODEL, 'messages': [{'role': 'user', 'content': 'synthetic archive fixture'}], 'max_tokens': 32})
+                            if status != 200 or CLIENT_KEY not in content_text(data):
+                                raise RuntimeError('request was refused or changed without any writable queue')
+                        if Upstream.calls != 2:
+                            raise RuntimeError('request did not reach upstream')
+                        time.sleep(1)
+                        if any(any(q.iterdir()) for q in (queue, fallback)):
+                            raise RuntimeError('records landed in a queue that should be unavailable')
+                        print(json.dumps({'native_e2e': 'pass', 'queue': 'uncaptured', 'mock_upstream_calls': Upstream.calls}))
                         return
                     if args.expect in ('load', 'paused'):
                         if args.expect == 'paused':
