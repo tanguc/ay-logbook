@@ -135,7 +135,12 @@ func TestSealed32MiBSegmentTransfersThroughExistingBridge(t *testing.T) {
 	if err := os.Rename(seg.Path, path); err != nil {
 		t.Fatal(err)
 	}
-	d := NewDrainer(dir, fakeTransport(t, "ok"), drainSettings(), nil)
+	tr := fakeTransport(t, "ok")
+	// this test covers the transfer path, not the timeouts: a slow runner under -race needs
+	// more than 150 ms before the first progress on 32 MiB
+	tr.deadlines.NoProgress, tr.deadlines.Exit = 10*time.Second, 5*time.Second
+	tr.deadlines.Base, tr.deadlines.Maximum = 60*time.Second, 90*time.Second
+	d := NewDrainer(dir, tr, drainSettings(), nil)
 	res, err := d.Drain(context.Background())
 	if err != nil || res.Sent != 1 || res.Bytes != 32<<20 {
 		t.Fatalf("transfer: %+v %v", res, err)
