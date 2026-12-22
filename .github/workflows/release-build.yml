@@ -1,0 +1,124 @@
+name: release-build
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: existing annotated tag to build and release (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  build:
+    name: build ${{ matrix.asset_arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            asset_arch: aarch64
+          - runner: macos-15-intel
+            asset_arch: amd64
+    env:
+      TAG: ${{ inputs.tag }}
+      ASSET_ARCH: ${{ matrix.asset_arch }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+      - name: Build and sign
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          CGO_ENABLED=1 go build -buildmode=c-shared -trimpath -o bin/archive.dylib ./cmd/archive-plugin
+          go build -trimpath -o bin/archive-write ./cmd/archive-write
+          go build -trimpath -o bin/archive-send ./cmd/archive-send
+          go build -trimpath -o bin/archive-usage ./cmd/archive-usage
+          for f in bin/archive.dylib bin/archive-write bin/archive-send bin/archive-usage; do
+            codesign -s - -f "$f"
+            codesign --verify --verbose "$f"
+          done
+          lipo -archs bin/archive.dylib
+      - name: Package
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          archive="ay-logbook_${version}_darwin_${ASSET_ARCH}.tar.gz"
+          rm -rf dist
+          mkdir -p dist/stage
+          cp bin/archive.dylib bin/archive-write bin/archive-send bin/archive-usage README.md dist/stage/
+          if [ -f LICENSE ]; then cp LICENSE dist/stage/; fi
+          (cd dist/stage && COPYFILE_DISABLE=1 tar -czf "../$archive" *)
+          tar -tzf "dist/$archive"
+          gateway="$(go mod edit -json | jq -r '.Require[] | select(.Path == "github.com/tanguc/ay-gateway") | .Version')"
+          printf 'gateway=%s\ngo=%s\n' "${gateway#v}" "$(go env GOVERSION | sed 's/^go//')" > "dist/compat-${ASSET_ARCH}.txt"
+          cat "dist/compat-${ASSET_ARCH}.txt"
+          rm -rf dist/stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.asset_arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists" >&2
+            exit 1
+          fi
+          cd dist
+          cmp compat-aarch64.txt compat-amd64.txt
+          mv compat-aarch64.txt compat.txt
+          rm compat-amd64.txt
+          sha256sum ay-logbook_*.tar.gz | sort -k2 > checksums.txt
+          cat checksums.txt
+          cd ..
+
+          prev="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "${TAG}^" 2>/dev/null || true)"
+          range="${prev:+$prev..}$TAG"
+          git log --no-merges --reverse --format='- %s (%h)' "$range" \
+            | grep -Ev '^- (docs|test|ci|chore)(\([^)]*\))?!?:' > notes.md || true
+          if [ ! -s notes.md ]; then
+            echo "- no user-facing changes" > notes.md
+          fi
+          if [ -n "$prev" ]; then
+            printf '\nFull changelog: https://github.com/%s/compare/%s...%s\n' "$GH_REPO" "$prev" "$TAG" >> notes.md
+          fi
+          cat notes.md
+
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md \
+            dist/ay-logbook_*.tar.gz dist/compat.txt dist/checksums.txt
