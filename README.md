@@ -18,11 +18,11 @@ It can run with no receiver at all: the writer then keeps everything in the loca
 - macOS on Apple silicon. Verified on macOS 26.7.3 (arm64). An Intel build compiles (`GOARCH=amd64`) but has not been run, and older macOS releases are untested.
 - Go 1.26.10 or newer (the `go` line in `go.mod`); built and tested with Go 1.27.4.
 - Xcode Command Line Tools, because the plugin is built with cgo and needs `clang`: `xcode-select --install`.
-- ay-gateway 0.2.0 or later. The plugin is built against the plugin contract of the gateway module pinned in `go.mod` (v0.2.0).
+- ay-gateway 0.2.0 or later. The plugin is built against the plugin contract of the gateway module pinned in `go.mod` (v0.2.1); a release names it in `compat.txt`, and the gateway must be that version.
 - Bun 1.x, only for the TypeScript scripts and the OmniRoute adapter tests (tested with 1.4.5). `scripts/test-native.py` needs Python 3 and nothing beyond its standard library.
 - A receiver speaking the protocol under [Delivery](#delivery) is optional. Without one, do not run the senders.
 
-There are no release assets yet, so the logbook is built from source.
+Each [release](https://github.com/tanguc/ay-logbook/releases) has `ay-logbook_<version>_darwin_<arch>.tar.gz` (arch `aarch64` or `amd64`) holding `archive.dylib`, `archive-write`, `archive-send` and `archive-usage`, ad-hoc signed and not notarized, with a `checksums.txt` and a `compat.txt` (`gateway=<version>`). The ay-shipyard installer (`--components logbook`) downloads and checks it for you. Releases are cut on every push to `main` with a `fix:` or `feat:` commit, and rebuilt daily when ay-gateway publishes a new version. A source build, below, gives the same files.
 
 ## Install on macOS
 
