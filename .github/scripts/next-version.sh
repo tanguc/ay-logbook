@@ -12,6 +12,8 @@ range="${last:+$last..}$ref"
 v="${last#v}"; major="${v%%.*}"; rest="${v#*.}"; minor="${rest%%.*}"; patch="${rest#*.}"; patch="${patch%%[-+]*}"
 bump=0  # 0 none, 1 patch, 2 minor, 3 major
 while IFS= read -r -d $'\x1e' msg; do
+  # git log ends each record with a newline, so every record after the first starts with one
+  msg="${msg#$'\n'}"
   subject="${msg%%$'\n'*}"
   if printf '%s' "$msg" | grep -qE '^BREAKING[ -]CHANGE:' \
      || printf '%s' "$subject" | grep -qE '^[a-z]+(\([^)]*\))?!:'; then
