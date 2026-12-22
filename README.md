@@ -520,7 +520,7 @@ With `--client-labels FILE`, each line also names the client app that sent the r
 ```yaml
 client_labels:
   claude-mem: <sha-256 hex of its client key>
-  westep: <sha-256 hex>
+  work: <sha-256 hex>
 ```
 
 Compute a hash with `printf %s "$key" | shasum -a 256`, the same value the gateway's `client_keys_sha256` lists hold. Labels use lowercase letters, digits, `-`, `_` and `.`; `other` is reserved. A key the file does not list gives `"client":"other"`. Without the flag, for a request without a client key, and for archives written by a plugin older than `client_ref`, `client` is left out; a reader cannot tell those apart, so the writer does not guess. An unreadable or invalid file is logged and the ledger runs without `client`; it never stops the writer. The file is read at writer start, so a change needs a writer restart, not a gateway restart. [deploy/client-labels.example.yaml](deploy/client-labels.example.yaml) is a template.

@@ -12,8 +12,8 @@ func TestBackfillLabelsArchivesThatCarryClientRef(t *testing.T) {
 	event := func(meta string) []byte {
 		return []byte(`{"schema_version":1,"producer_id":"p","native_request_id":"r","event_type":"usage","observed_at":"2026-12-16T10:00:00Z","metadata":{"attempt_id":"a",` + meta + `"tokens":{"input":1,"output":2,"reasoning":0,"cached":0,"cache_read":0,"cache_creation":0,"total":3}}}`)
 	}
-	labels := usage.Labels{ref: "westep"}
-	if line, ok := parse(event(`"client_ref":"`+ref+`",`), labels); !ok || line.Client != "westep" {
+	labels := usage.Labels{ref: "work"}
+	if line, ok := parse(event(`"client_ref":"`+ref+`",`), labels); !ok || line.Client != "work" {
 		t.Fatalf("%+v", line)
 	}
 	// an archive written before client_ref existed stays unlabelled
