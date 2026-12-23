@@ -1,5 +1,9 @@
 # ay-logbook
 
+<p align="center">
+  <img src="docs/images/ay-logbook-card.svg" alt="ay-logbook: Keeps a copy of every request and answer that goes through ay-gateway." width="544">
+</p>
+
 ay-logbook is an optional plugin for [ay-gateway](https://github.com/tanguc/ay-gateway) that keeps a copy of every AI request and response passing through the gateway, on your own disk.
 
 Use it if you want to search old conversations, find out what an agent really sent, or count tokens per account and model over time. It works with any client that goes through the gateway, and never changes or delays the traffic. It can also ship the archive to another machine over SSH.
