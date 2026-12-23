@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/tanguc/ay-logbook/main/deploy/archi
 chmod 600 ~/.config/llm-archive/archive.yaml
 ```
 
-Then run the installer again with `--adopt`, which tells it to use the file you wrote. It turns the plugin on and starts the background services:
+Then run the installer again. The first time, `--adopt` tells it to use the file you wrote. It turns the plugin on and starts the background services:
 
 ```sh
 curl -fsSL https://ay.sergentanguc.com/download | bash -s -- --components gateway,logbook --adopt
@@ -40,7 +40,7 @@ curl -fsSL https://ay.sergentanguc.com/download | bash -s -- --components gatewa
 
 It can only turn the plugin on in a gateway config you have not edited. Otherwise it writes the new version next to yours as `config.yaml.new`; copy the `archive` block from there, or from [docs/configuration.md](docs/configuration.md#gateway).
 
-The installer also starts the upload service, which has nowhere to send to and only retries a documentation address. Stop it with `launchctl bootout gui/$(id -u)/com.tanguc.ay-logbook-sender`; it returns at the next login or installer run.
+The upload service is not started, because the example settings have no real receiver.
 
 ### Send it to another machine
 
@@ -104,7 +104,7 @@ To stop recording, set `plugins.configs.archive.enabled` to `false` in `~/.confi
 
 ## Update
 
-Run the same install command again, with `--adopt` if you wrote `archive.yaml` yourself. The plugin is built for one gateway version, so the two always move together.
+Run the same install command again. `--adopt` is only needed the first time. The plugin is built for one gateway version, so the two always move together.
 
 ## Uninstall
 
@@ -126,7 +126,7 @@ This removes all AyStack components, the gateway included, and keeps the archive
 
 **The sender logs `upload failed`.** The receiver can't be reached, or there is none. Files are kept and tried again later. `sender.host` must be an IP address reached over a wired connection; on Wi-Fi uploads wait.
 
-**The installer stops because `archive.yaml` is not its own.** Add `--adopt`.
+**The installer stops because `archive.yaml` is not its own.** Add `--adopt` once; later runs remember it.
 
 **macOS asks for access to the external disk after every update.** Releases are ad-hoc signed, so macOS sees a new program each time. [Signing them with your own certificate](docs/install.md#sign-the-binaries) keeps the permission.
 
