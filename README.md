@@ -140,7 +140,7 @@ ay-gateway and the tools around it, each in its own repository:
 - [ay](https://github.com/tanguc/ay): starts Claude Code on the account or model you name, and signs accounts in
 - [ay-bulkhead](https://github.com/tanguc/ay-bulkhead): gateway plugin that limits each client key to the accounts you choose
 - [ay-logbook](https://github.com/tanguc/ay-logbook): optional gateway plugin that archives every request and response
-- [AyBar](https://github.com/tanguc/ay-bar): menu bar app for usage, quotas and reset times
+- [ay-bar](https://github.com/tanguc/ay-bar): menu bar app for usage, quotas and reset times
 - [ay-shipyard](https://github.com/tanguc/ay-shipyard): the installer, updater and uninstaller for all of them
 ## More documentation
 
