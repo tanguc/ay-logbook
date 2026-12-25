@@ -1,7 +1,7 @@
 github.com/MoeForge/moego v0.1.0-alpha.5 h1:/pFyEhm0GYdOGfwawNjzLx+DoDQVoCI0dLsu8Sbpac8=
 github.com/MoeForge/moego v0.1.0-alpha.5/go.mod h1:SBNiQjCpWC3IEBMKFBOwOyhhQ3jywMrISqCwJTdr4aA=
-github.com/tanguc/ay-gateway v0.8.0 h1:fjmsW9/NFaStOoYpjSaCkjs+6HkuEfoiFkQMip/34h4=
-github.com/tanguc/ay-gateway v0.8.0/go.mod h1:4KOiqjxRnKqNOIDNoomN7Jk5duq9PCtG2DFQc5TSqH8=
+github.com/tanguc/ay-gateway v0.9.0 h1:M0tiKDXfBlc1XKGouIAaA0A+a/CO83sgK+32+vfnzHU=
+github.com/tanguc/ay-gateway v0.9.0/go.mod h1:zKETYRYwr/mfvTqElhvXvRl6oT2He/lFYyiF1Z1cqZI=
 gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405 h1:yhCVgyC4o1eVCa2tZl7eS0r+SDo693bJlVdllGtEeKM=
 gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
 gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
