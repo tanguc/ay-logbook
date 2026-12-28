@@ -56,7 +56,7 @@ func (p *pluginRuntime) unskip(id string) {
 	delete(p.skipped, id)
 }
 
-const pluginSchemaVersion uint32 = 6
+const pluginSchemaVersion uint32 = 7
 
 type lifecycleRequest struct {
 	ConfigYAML    []byte `json:"config_yaml"`
@@ -85,12 +85,15 @@ type capabilities struct {
 	RequestInterceptor     bool `json:"request_interceptor"`
 	ResponseInterceptor    bool `json:"response_interceptor"`
 	StreamChunkInterceptor bool `json:"response_stream_interceptor"`
+	// only the first call of a request reads its body, the others would copy megabytes for nothing
+	OmitBodyAfter          bool `json:"request_interceptor_omit_body_after"`
+	OmitStreamBody         bool `json:"response_stream_interceptor_omit_request_body"`
 	RequestLifecyclePlugin bool `json:"request_lifecycle_plugin"`
 	UsagePlugin            bool `json:"usage_plugin"`
 }
 
 func pluginRegistration() registration {
-	return registration{SchemaVersion: pluginSchemaVersion, Metadata: pluginapi.Metadata{Name: "archive", Version: "0.1.0", Author: "tanguc", GitHubRepository: "https://github.com/tanguc/ay-logbook", ConfigFields: []pluginapi.ConfigField{{Name: "settings_file", Type: pluginapi.ConfigFieldTypeString, Description: "Absolute path to archive settings YAML."}}}, Capabilities: capabilities{RequestInterceptor: true, ResponseInterceptor: true, StreamChunkInterceptor: true, RequestLifecyclePlugin: true, UsagePlugin: true}}
+	return registration{SchemaVersion: pluginSchemaVersion, Metadata: pluginapi.Metadata{Name: "archive", Version: "0.1.0", Author: "tanguc", GitHubRepository: "https://github.com/tanguc/ay-logbook", ConfigFields: []pluginapi.ConfigField{{Name: "settings_file", Type: pluginapi.ConfigFieldTypeString, Description: "Absolute path to archive settings YAML."}}}, Capabilities: capabilities{RequestInterceptor: true, OmitBodyAfter: true, ResponseInterceptor: true, StreamChunkInterceptor: true, OmitStreamBody: true, RequestLifecyclePlugin: true, UsagePlugin: true}}
 }
 
 func ok(value any) ([]byte, error) { return json.Marshal(envelope{OK: true, Result: value}) }
@@ -103,8 +106,8 @@ func decode(raw []byte, value any) error {
 
 func (p *pluginRuntime) configure(raw []byte) ([]byte, error) {
 	var req lifecycleRequest
-	// the plugin declares schema 6 and newer hosts keep the schema 6 callback
-	// contract for it, so any host at or above 6 is fine
+	// the plugin declares schema 7 and newer hosts keep the schema 7 callback
+	// contract for it, so any host at or above 7 is fine
 	if decode(raw, &req) != nil || req.SchemaVersion < pluginSchemaVersion || len(req.ConfigYAML) > 65536 {
 		return nil, errRPC
 	}

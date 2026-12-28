@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,7 +39,7 @@ func fixture(t *testing.T) (*pluginRuntime, string) {
 		t.Fatal(err)
 	}
 	p := &pluginRuntime{}
-	reg, _ := json.Marshal(lifecycleRequest{SchemaVersion: 6, ConfigYAML: []byte("enabled: true\npriority: 0\nsettings_file: " + settings + "\n")})
+	reg, _ := json.Marshal(lifecycleRequest{SchemaVersion: 7, ConfigYAML: []byte("enabled: true\npriority: 0\nsettings_file: " + settings + "\n")})
 	if _, err := p.handle(pluginabi.MethodPluginRegister, reg); err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +192,7 @@ func TestRegisterAcceptsNewerHostSchema(t *testing.T) {
 	for _, tc := range []struct {
 		host uint32
 		ok   bool
-	}{{5, false}, {6, true}, {10, true}} {
+	}{{6, false}, {7, true}, {11, true}} {
 		p := &pluginRuntime{}
 		// 8.0.80 hosts also send multi_auth_providers, which must be ignored
 		raw, _ := json.Marshal(map[string]any{"config_yaml": cfg, "schema_version": tc.host, "multi_auth_providers": true})
@@ -209,5 +210,20 @@ func TestRegisterAcceptsNewerHostSchema(t *testing.T) {
 			}
 		}
 		_ = p.shutdown()
+	}
+}
+
+func TestRegistrationAsksForTheRequestBodyOnce(t *testing.T) {
+	raw, err := json.Marshal(pluginRegistration())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"schema_version":7`, `"request_interceptor_omit_body_after":true`, `"response_stream_interceptor_omit_request_body":true`} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("registration lacks %s: %s", want, raw)
+		}
+	}
+	if strings.Contains(string(raw), "omit_body_before") {
+		t.Error("the first call must carry the body, the archive copies it from there")
 	}
 }
